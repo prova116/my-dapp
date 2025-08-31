@@ -20,7 +20,7 @@ const ServiceCard = ({ color, title, icon, subtitle }) => (
 const Services = () => (
   <div className="flex flex-col md:flex-row w-full justify-center items-center gradient-bg-services">
     <div className="flex mf:flex-row flex-col items-center justify-between md:p-20 py-12 px-4">
-      <div className="flex-1 flex flex-col justify-start items-start">
+      <div className="flex mf:flex-row flex-col items-center justify-center md:p-2 py-12 px-4 w-full text-center">
         <h1 className="text-white text-3xl sm:text-5xl py-2 text-gradient ">
           Services that we
           <br />

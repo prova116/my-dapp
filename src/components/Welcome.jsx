@@ -48,12 +48,12 @@ const Welcome = () => {
 
   return (
     <div className="flex w-full justify-center items-center pt-24">
-      <div className="flex mf:flex-row flex-col items-start justify-between md:p-20 py-12 px-4">
-        {/* Left section */}
-        <div className="flex flex-1 justify-start items-start flex-col mf:mr-10">
-          <h1 className="text-3xl sm:text-5xl text-white text-gradient py-1">
-            Send Crypto <br /> across the world
-          </h1>
+    <div className="flex mf:flex-row flex-col items-center justify-center md:p-2 py-12 px-4 w- text-center">
+      {/* Left section */}
+      <div className="flex flex-1 justify-center items-center flex-col mf:mr-0">
+        <h1 className="text-3xl sm:text-5xl text-white text-gradient py-1">
+        Send Crypto <br /> across the world
+      </h1>
           <p
             style={{ color: "white" }}
             className="text-left mt-5 font-light md:w-9/12 w-11/12 text-base"

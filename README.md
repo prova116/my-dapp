@@ -1,16 +1,56 @@
-<<<<<<< HEAD
-# React + Vite
+# My DApp 🚀
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+[![Netlify Status](https://api.netlify.com/api/v1/badges/your-badge-id/deploy-status)](https://cypro23.netlify.app)  
 
-Currently, two official plugins are available:
+A minimal **React + Vite** decentralized application (DApp) setup with HMR, ESLint rules, and Ethereum smart contract interaction.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
 
-## Expanding the ESLint configuration
+## 🌟 Features
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-=======
-# my-dapp
->>>>>>> 11d217670e1e7a8e3af077a91a7dd6ad4d15c2e0
+- Built with **React** and **Vite**
+- Fast Refresh with `@vitejs/plugin-react` or `@vitejs/plugin-react-swc`
+- ESLint configured for best practices
+- Fully responsive and production-ready
+- Deployed on Netlify for instant access
+- Supports interaction with Ethereum smart contracts
+
+---
+
+## 🔗 Live Demo
+
+Experience the DApp live: [cypro23.netlify.app](https://cypro23.netlify.app)
+
+---
+
+## 🛠 Technologies Used
+
+- **React** – Component-based frontend library  
+- **Vite** – Fast build tool with HMR support  
+- **TailwindCSS** – Utility-first CSS framework for styling  
+- **Ethereum / Web3.js** – Interacting with smart contracts  
+- **Netlify** – Deployment and hosting  
+
+---
+
+## 🖥 Application Overview
+
+This DApp allows users to:
+
+- Send cryptocurrencies across the Ethereum network
+- View the latest transactions in real-time
+- Interact with smart contracts securely  
+- Experience fast, responsive UI  
+
+---
+
+## 🚀 Deployment
+
+This project is deployed on **Netlify**.  
+Access it here: [cypro23.netlify.app](https://cypro23.netlify.app)
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License**.

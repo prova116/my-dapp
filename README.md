@@ -9,8 +9,12 @@ A small Ethereum app I built while learning Web3. You connect a wallet, send **t
 ## Features
 
 - Connect a MetaMask wallet
+- See your wallet balance, with a link to free test ETH
 - Send test ETH and save the address, amount, keyword, message and time in a smart contract
 - Read the saved records from the contract, even without a wallet
+- Create a payment request link and QR code that fills in the form for the sender
+- Search and filter the records, see totals, and download them as a CSV file
+- Save the record again if the payment went through but the record did not
 - Demo mode that shows every step without a wallet or a blockchain
 - Sending is blocked on any network other than Sepolia, with a button to switch
 - Form checks and clear messages for each step
@@ -22,6 +26,7 @@ A small Ethereum app I built while learning Web3. You connect a wallet, send **t
 - **Tailwind CSS**
 - **ethers.js** for talking to the wallet and the smart contract
 - **MetaMask** for signing
+- **Vitest** and **GitHub Actions** for automatic tests
 - **Netlify** for hosting
 
 ## How a transaction works
@@ -42,6 +47,8 @@ cd my-dapp
 npm install
 npm run dev
 ```
+
+Run the tests with `npm test`.
 
 To send test ETH, switch MetaMask to Sepolia and get free test ETH from a Sepolia faucet.
 

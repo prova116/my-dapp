@@ -1,10 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
+import { formatEther, parseEther } from "ethers";
 import { TransactionContext } from "./TransactionContext";
 import { NETWORKS, SEPOLIA_ID } from "../config";
-import { loadPublicRecords, loadWalletRecords, readableError, sendAndRecord } from "../utils/ledger";
+import {
+  loadBalance,
+  loadPublicRecords,
+  loadWalletRecords,
+  readableError,
+  retryRecord,
+  sendAndRecord,
+} from "../utils/ledger";
+import { DEMO_ACCOUNT, DEMO_BALANCE, demoSamples } from "../utils/demo";
 
-const DEMO_ACCOUNT = "0x1111111111111111111111111111111111111111";
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const receiptLinks = ({ chainId, paymentHash, recordHash }) => {
+  const explorer = NETWORKS[chainId]?.explorer;
+  if (!explorer) return [];
+  return [
+    paymentHash && { label: "View the payment", url: `${explorer}/tx/${paymentHash}` },
+    recordHash && { label: "View the record", url: `${explorer}/tx/${recordHash}` },
+  ].filter(Boolean);
+};
 
 export const TransactionsProvider = ({ children }) => {
   const { ethereum } = window;
@@ -12,11 +29,14 @@ export const TransactionsProvider = ({ children }) => {
   const [chainId, setChainId] = useState(null);
   const [demo, setDemo] = useState(false);
   const [records, setRecords] = useState([]);
-  const [demoRecords, setDemoRecords] = useState([]);
+  const [demoRecords, setDemoRecords] = useState(demoSamples);
+  const [demoBalance, setDemoBalance] = useState(DEMO_BALANCE);
+  const [balance, setBalance] = useState(null);
+  const [pending, setPending] = useState(null); // a payment whose record still has to be saved
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState(null); // { type: "info" | "success" | "error", text }
+  const [status, setStatus] = useState(null); // { type: "info" | "success" | "error", text, links }
 
   const wrongNetwork = Boolean(account) && !demo && chainId !== null && !NETWORKS[chainId];
   const activeChain = account && NETWORKS[chainId] ? chainId : SEPOLIA_ID;
@@ -39,6 +59,20 @@ export const TransactionsProvider = ({ children }) => {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  const refreshBalance = useCallback(async () => {
+    if (!ethereum || !account || !NETWORKS[chainId]) return setBalance(null);
+    try {
+      setBalance(await loadBalance(ethereum, account));
+    } catch (error) {
+      console.warn("Could not load the balance:", error);
+      setBalance(null);
+    }
+  }, [ethereum, account, chainId]);
+
+  useEffect(() => {
+    refreshBalance();
+  }, [refreshBalance]);
 
   useEffect(() => {
     if (!ethereum) return;
@@ -108,17 +142,46 @@ export const TransactionsProvider = ({ children }) => {
           },
           ...list,
         ]);
+        setDemoBalance((old) => formatEther(parseEther(old) - parseEther(form.amount.trim())));
         setStatus({ type: "success", text: "Demo finished. Nothing was sent to a blockchain." });
       } else {
-        await sendAndRecord(ethereum, form, onStep);
-        setStatus({ type: "success", text: "Sent, and the record is saved in the smart contract." });
-        await refresh();
+        const receipt = await sendAndRecord(ethereum, form, onStep);
+        setStatus({
+          type: "success",
+          text: "Sent, and the record is saved in the smart contract.",
+          links: receiptLinks(receipt),
+        });
+        await Promise.all([refresh(), refreshBalance()]);
       }
       return true;
     } catch (error) {
       console.warn("Transaction not finished:", error);
-      setStatus({ type: "error", text: readableError(error) });
-      return false;
+      setStatus({ type: "error", text: readableError(error), links: receiptLinks(error) });
+      if (error.canRetry) {
+        setPending({ form, paymentHash: error.paymentHash, chainId: error.chainId, from: error.from });
+      }
+      if (error.paymentHash) refreshBalance();
+      return Boolean(error.paymentHash); // the money left, so clear the form
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const retry = async () => {
+    setBusy(true);
+    try {
+      const recordHash = await retryRecord(ethereum, pending, (text) => setStatus({ type: "info", text }));
+      setStatus({
+        type: "success",
+        text: "The record is saved in the smart contract.",
+        links: receiptLinks({ ...pending, recordHash }),
+      });
+      setPending(null);
+      await Promise.all([refresh(), refreshBalance()]);
+    } catch (error) {
+      console.warn("Record not saved:", error);
+      setStatus({ type: "error", text: readableError(error), links: receiptLinks({ ...pending, ...error }) });
+      if (error.recordHash) setPending(null);
     } finally {
       setBusy(false);
     }
@@ -126,7 +189,9 @@ export const TransactionsProvider = ({ children }) => {
 
   const value = {
     account: demo ? DEMO_ACCOUNT : account,
+    balance: demo ? demoBalance : balance,
     network: NETWORKS[activeChain],
+    pending: demo ? null : pending,
     records: demo ? demoRecords : records,
     loading: !demo && loading,
     loadError: !demo && loadError,
@@ -139,6 +204,7 @@ export const TransactionsProvider = ({ children }) => {
     toggleDemo,
     refresh,
     send,
+    retry,
   };
 
   return <TransactionContext.Provider value={value}>{children}</TransactionContext.Provider>;

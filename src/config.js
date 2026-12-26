@@ -20,4 +20,5 @@ if (import.meta.env.DEV) {
   };
 }
 
+export const FAUCET_URL = "https://cloud.google.com/application/web3/faucet/ethereum/sepolia";
 export const REPO_URL = "https://github.com/prova116/my-dapp";

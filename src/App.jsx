@@ -1,12 +1,13 @@
-import { Footer, HowItWorks, Navbar, Transactions, Welcome } from "./components";
+import { Footer, HowItWorks, Navbar, RequestPayment, Transactions, Welcome } from "./components";
 
 const App = () => (
   <div className="min-h-screen">
     <Navbar />
     <main>
       <Welcome />
-      <HowItWorks />
+      <RequestPayment />
       <Transactions />
+      <HowItWorks />
     </main>
     <Footer />
   </div>

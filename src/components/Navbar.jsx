@@ -4,8 +4,9 @@ import { shortenAddress } from "../utils/shortenAddress";
 
 const links = [
   ["Send", "#send"],
-  ["How it works", "#how"],
+  ["Request", "#request"],
   ["Transactions", "#transactions"],
+  ["How it works", "#how"],
 ];
 
 const Navbar = () => {

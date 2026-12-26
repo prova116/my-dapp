@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SiEthereum } from "react-icons/si";
 import { useTransactions } from "../context/TransactionContext";
 import { shortenAddress } from "../utils/shortenAddress";
 import { validate } from "../utils/ledger";
+import { readRequest } from "../utils/records";
+import { FAUCET_URL } from "../config";
+import CopyButton from "./CopyButton";
 
 const EMPTY = { addressTo: "", amount: "", keyword: "", message: "" };
 
@@ -20,10 +23,26 @@ const STATUS_STYLE = {
 };
 
 const Welcome = () => {
-  const { account, network, demo, wrongNetwork, busy, status, connect, switchNetwork, toggleDemo, send } =
-    useTransactions();
-  const [form, setForm] = useState(EMPTY);
+  const {
+    account, balance, network, demo, wrongNetwork, busy, status, pending,
+    connect, switchNetwork, toggleDemo, send, retry,
+  } = useTransactions();
+  const [form, setForm] = useState(() => readRequest(window.location.hash) || EMPTY);
+  const [requested, setRequested] = useState(() => Boolean(readRequest(window.location.hash)));
   const [errors, setErrors] = useState({});
+
+  // Also fill the form when a request link is opened in a tab that already shows the app.
+  useEffect(() => {
+    const onHash = () => {
+      const request = readRequest(window.location.hash);
+      if (!request) return;
+      setForm(request);
+      setErrors({});
+      setRequested(true);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   const change = ({ target }) => {
     setForm((old) => ({ ...old, [target.name]: target.value }));
@@ -32,10 +51,13 @@ const Welcome = () => {
 
   const submit = async (event) => {
     event.preventDefault();
-    const found = validate(form);
+    const found = validate(form, balance);
     setErrors(found);
     if (Object.keys(found).length) return;
-    if (await send(form)) setForm(EMPTY);
+    if (await send(form)) {
+      setForm(EMPTY);
+      setRequested(false);
+    }
   };
 
   return (
@@ -75,14 +97,27 @@ const Welcome = () => {
               <SiEthereum fontSize={20} aria-hidden="true" />
             </span>
             <div>
-              <p className="text-sm font-medium">{account ? shortenAddress(account) : "No wallet connected"}</p>
-              <p className="text-lg font-semibold">
-                {demo ? "Demo" : wrongNetwork ? "Unsupported network" : network.name}
+              <p className="flex items-center gap-2 text-sm font-medium">
+                {account ? shortenAddress(account) : "No wallet connected"}
+                {account && <CopyButton text={account} label="Copy address" className="underline" />}
               </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <p className="text-lg font-semibold">
+                  {demo ? "Demo" : wrongNetwork ? "Unsupported network" : network.name}
+                </p>
+                {account && balance !== null && (
+                  <p className="font-semibold">{Number(Number(balance).toFixed(4))} ETH</p>
+                )}
+              </div>
             </div>
           </div>
 
           <form onSubmit={submit} noValidate className="panel p-5">
+            {requested && (
+              <p className="mb-4 rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+                A payment request link filled in this form. Check the address before you send.
+              </p>
+            )}
             {FIELDS.map(({ name, label, ...rest }) => (
               <div key={name} className="mb-3">
                 <label htmlFor={name} className="mb-1 block text-sm text-gray-300">{label}</label>
@@ -122,9 +157,27 @@ const Welcome = () => {
               {status && (
                 <p className={`mt-4 rounded-lg border px-3 py-2 text-sm ${STATUS_STYLE[status.type]}`}>
                   {status.text}
+                  {status.links?.map(({ label, url }) => (
+                    <a key={url} href={url} target="_blank" rel="noreferrer" className="mt-1 block underline">
+                      {label}
+                    </a>
+                  ))}
                 </p>
               )}
             </div>
+            {pending && (
+              <button type="button" onClick={retry} disabled={busy} className="btn-outline mt-3 w-full py-3">
+                Save the record again
+              </button>
+            )}
+            {!demo && (
+              <p className="mt-4 text-sm text-gray-400">
+                Need test ETH?{" "}
+                <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="text-blue-300 underline-offset-2 hover:underline">
+                  Get some free on Sepolia
+                </a>
+              </p>
+            )}
           </form>
         </div>
       </div>

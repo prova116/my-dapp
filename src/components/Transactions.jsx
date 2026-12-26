@@ -2,8 +2,25 @@ import { useState } from "react";
 import { useTransactions } from "../context/TransactionContext";
 import useGif from "../hooks/useGif";
 import { shortenAddress } from "../utils/shortenAddress";
+import { filterRecords, summarize, toCsv } from "../utils/records";
 
 const PAGE = 9;
+
+const VIEWS = [
+  ["all", "All"],
+  ["sent", "Sent"],
+  ["received", "Received"],
+];
+
+const download = (records) => {
+  // The first character helps Excel read Bangla and emoji correctly.
+  const url = URL.createObjectURL(new Blob(["\uFEFF", toCsv(records)], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "my-dapp-transactions.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 
 // The same keyword always gets the same colours.
 const hueOf = (text) => [...text].reduce((sum, char) => (sum * 31 + char.codePointAt(0)) % 360, 7);
@@ -56,8 +73,13 @@ const Card = ({ record, explorer }) => (
 );
 
 const Transactions = () => {
-  const { records, loading, loadError, demo, network, refresh } = useTransactions();
+  const { records, loading, loadError, demo, network, account, refresh } = useTransactions();
   const [shown, setShown] = useState(PAGE);
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState("all");
+  const activeView = account ? view : "all";
+  const found = filterRecords(records, { query, view: activeView, account });
+  const { count, total, people } = summarize(found);
   const explorer = demo ? null : network.explorer;
 
   return (
@@ -91,12 +113,56 @@ const Transactions = () => {
           <p className="panel mt-8 p-6 text-gray-300">Could not load the records. Please try Refresh.</p>
         ) : records.length ? (
           <>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {records.slice(0, shown).map((record, index) => (
-                <Card key={records.length - index} record={record} explorer={explorer} />
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search message, keyword or address"
+                aria-label="Search transactions"
+                className="field sm:max-w-xs"
+              />
+              {account && (
+                <div className="flex rounded-full border border-white/20 p-1" role="group" aria-label="Filter transactions">
+                  {VIEWS.map(([id, title]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={activeView === id}
+                      onClick={() => setView(id)}
+                      className={`cursor-pointer rounded-full px-4 py-1.5 text-sm ${activeView === id ? "bg-[#2952e3]" : "text-gray-300 hover:text-white"}`}
+                    >
+                      {title}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => download(found)}
+                disabled={!found.length}
+                className="btn-outline px-4 py-2 text-sm sm:ml-auto"
+              >
+                Download CSV
+              </button>
+            </div>
+
+            <dl className="mt-5 grid grid-cols-3 gap-3">
+              {[["Records", count], ["Total ETH", total], ["Addresses", people]].map(([label, value]) => (
+                <div key={label} className="panel px-4 py-3">
+                  <dt className="text-sm text-gray-400">{label}</dt>
+                  <dd className="text-lg font-semibold break-all sm:text-xl">{value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {!found.length && <p className="panel mt-5 p-6 text-gray-300">No records match your search.</p>}
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {found.slice(0, shown).map((record, index) => (
+                <Card key={`${record.time}-${found.length - index}`} record={record} explorer={explorer} />
               ))}
             </div>
-            {records.length > shown && (
+            {found.length > shown && (
               <button type="button" onClick={() => setShown(shown + PAGE)} className="btn-outline mt-8 px-6 py-3">
                 Show more
               </button>

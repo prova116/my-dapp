@@ -2,7 +2,7 @@
 import { BrowserProvider, ContractFactory, formatEther } from "ethers";
 import artifact from "./utils/PaymentLedger.json";
 import { NETWORKS, SEPOLIA_ID } from "./config";
-import { readableError } from "./utils/ledger";
+import { lowFees, readableError } from "./utils/ledger";
 import "./index.css";
 
 const $ = (id) => document.getElementById(id);
@@ -32,11 +32,16 @@ const showWallet = async () => {
 };
 
 const deploy = async () => {
-  const signer = await new BrowserProvider(ethereum).getSigner();
+  const provider = new BrowserProvider(ethereum);
+  const signer = await provider.getSigner();
   const chainId = await getChainId();
   if (!NETWORKS[chainId]) throw new Error("Please switch to Sepolia first.");
-  say("Confirm in your wallet.");
-  const contract = await new ContractFactory(artifact.abi, artifact.bytecode, signer).deploy({ chainId });
+  const factory = new ContractFactory(artifact.abi, artifact.bytecode, signer);
+  const fees = await lowFees(provider);
+  const gasLimit = await provider.estimateGas({ ...(await factory.getDeployTransaction()), from: signer.address });
+  const most = fees.maxFeePerGas ? Number(formatEther(gasLimit * fees.maxFeePerGas)).toFixed(6) : "a little";
+  say(`Confirm in your wallet. The network fee should be ${most} test ETH or less.`);
+  const contract = await factory.deploy({ chainId, gasLimit, ...fees });
   const address = await contract.getAddress();
   $("address").textContent = address;
   $("result").classList.remove("hidden");

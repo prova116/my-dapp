@@ -1,4 +1,4 @@
-import { BrowserProvider, Contract, JsonRpcProvider, formatEther, isAddress, parseEther } from "ethers";
+import { BrowserProvider, Contract, JsonRpcProvider, formatEther, isAddress, parseEther, parseUnits } from "ethers";
 import artifact from "./PaymentLedger.json";
 import { NETWORKS, SEPOLIA_ID } from "../config";
 
@@ -48,6 +48,14 @@ export const loadPublicRecords = async () => {
 export const loadWalletRecords = (ethereum, chainId) =>
   readRecords(new Contract(NETWORKS[chainId].contract, artifact.abi, new BrowserProvider(ethereum)));
 
+// Wallets often suggest a high tip, which uses up test ETH. A small tip is enough on test networks.
+export const lowFees = async (provider) => {
+  const { baseFeePerGas } = await provider.getBlock("latest");
+  if (baseFeePerGas === null) return {};
+  const maxPriorityFeePerGas = parseUnits("0.1", "gwei");
+  return { maxPriorityFeePerGas, maxFeePerGas: baseFeePerGas * 2n + maxPriorityFeePerGas };
+};
+
 const openContract = async (ethereum) => {
   const provider = new BrowserProvider(ethereum);
   const chainId = Number((await provider.getNetwork()).chainId);
@@ -57,7 +65,7 @@ const openContract = async (ethereum) => {
     throw new Error("The smart contract was not found on this network. Nothing was sent.");
   }
   const signer = await provider.getSigner();
-  return { chainId, contract: new Contract(network.contract, artifact.abi, signer) };
+  return { chainId, provider, contract: new Contract(network.contract, artifact.abi, signer) };
 };
 
 const failure = (message, details, cause) => Object.assign(new Error(message, { cause }), { explained: true, ...details });
@@ -71,7 +79,7 @@ const REFUSALS = {
 
 // One transaction sends the ETH and saves the record. If one part fails, both are undone.
 export const sendPayment = async (ethereum, form, onStep) => {
-  const { chainId, contract } = await openContract(ethereum);
+  const { chainId, provider, contract } = await openContract(ethereum);
   const args = [form.addressTo.trim(), form.message.trim(), form.keyword.trim()];
   const value = parseEther(form.amount.trim());
 
@@ -84,7 +92,7 @@ export const sendPayment = async (ethereum, form, onStep) => {
   }
 
   onStep("Confirm the payment in your wallet.");
-  const payment = await contract.sendAndRecord(...args, { value, chainId });
+  const payment = await contract.sendAndRecord(...args, { value, chainId, ...(await lowFees(provider)) });
   const receipt = { chainId, hash: payment.hash };
   try {
     onStep("Waiting for the network to confirm.");

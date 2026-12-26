@@ -38,7 +38,7 @@ A small Ethereum app I built while learning Web3. You connect a wallet, send **t
 
 If either part fails, both are undone. Every record is therefore a real payment, and the contract never keeps any ETH.
 
-**Contract on Sepolia:** [`SEPOLIA_ADDRESS`](https://sepolia.etherscan.io/address/SEPOLIA_ADDRESS)
+**Contract on Sepolia:** [`0xd6B75A7b54b153ca4f4DFDC8379FF89922b8fbb7`](https://sepolia.etherscan.io/address/0xd6B75A7b54b153ca4f4DFDC8379FF89922b8fbb7)
 
 The first version, [`contracts/Transactions.sol`](contracts/Transactions.sol), only saved what the sender typed in, and the ETH went in a separate transaction. It is still on Sepolia at [`0x7B7663E0Dd7a3ad87b9762096c30E74518911CDc`](https://sepolia.etherscan.io/address/0x7B7663E0Dd7a3ad87b9762096c30E74518911CDc).
 

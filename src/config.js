@@ -4,7 +4,7 @@ export const SEPOLIA_ID = 11155111;
 export const NETWORKS = {
   [SEPOLIA_ID]: {
     name: "Sepolia test network",
-    contract: "0x7B7663E0Dd7a3ad87b9762096c30E74518911CDc",
+    contract: "0xd6B75A7b54b153ca4f4DFDC8379FF89922b8fbb7",
     explorer: "https://sepolia.etherscan.io",
     rpcs: ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.drpc.org"],
   },

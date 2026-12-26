@@ -10,11 +10,10 @@ A small Ethereum app I built while learning Web3. You connect a wallet, send **t
 
 - Connect a MetaMask wallet
 - See your wallet balance, with a link to free test ETH
-- Send test ETH and save the address, amount, keyword, message and time in a smart contract
+- Send test ETH and save the record in one transaction, with one confirmation
 - Read the saved records from the contract, even without a wallet
 - Create a payment request link and QR code that fills in the form for the sender
 - Search and filter the records, see totals, and download them as a CSV file
-- Save the record again if the payment went through but the record did not
 - Demo mode that shows every step without a wallet or a blockchain
 - Sending is blocked on any network other than Sepolia, with a button to switch
 - Form checks and clear messages for each step
@@ -25,19 +24,34 @@ A small Ethereum app I built while learning Web3. You connect a wallet, send **t
 - **React** and **Vite**
 - **Tailwind CSS**
 - **ethers.js** for talking to the wallet and the smart contract
+- **Solidity** for the smart contract
 - **MetaMask** for signing
 - **Vitest** and **GitHub Actions** for automatic tests
 - **Netlify** for hosting
 
-## How a transaction works
+## The smart contract
 
-1. The app checks the network, and checks that the record can be saved.
-2. You confirm the payment in your wallet, and the test ETH goes straight to the other person.
-3. You confirm a second time, and the contract saves the record.
+[`contracts/PaymentLedger.sol`](contracts/PaymentLedger.sol) does two things in one transaction:
 
-These are two separate transactions. The contract only stores the details and never holds any ETH. The records are what the sender typed in, so they are not proof of payment.
+1. It saves the sender, receiver, amount, message, keyword and time.
+2. It passes the ETH on to the receiver.
 
-**Contract on Sepolia:** [`0x7B7663E0Dd7a3ad87b9762096c30E74518911CDc`](https://sepolia.etherscan.io/address/0x7B7663E0Dd7a3ad87b9762096c30E74518911CDc)
+If either part fails, both are undone. Every record is therefore a real payment, and the contract never keeps any ETH.
+
+**Contract on Sepolia:** [`SEPOLIA_ADDRESS`](https://sepolia.etherscan.io/address/SEPOLIA_ADDRESS)
+
+The first version, [`contracts/Transactions.sol`](contracts/Transactions.sol), only saved what the sender typed in, and the ETH went in a separate transaction. It is still on Sepolia at [`0x7B7663E0Dd7a3ad87b9762096c30E74518911CDc`](https://sepolia.etherscan.io/address/0x7B7663E0Dd7a3ad87b9762096c30E74518911CDc).
+
+The contract is a learning project and has not had a professional security audit.
+
+### Compile and deploy
+
+```bash
+npm run compile
+npm run dev
+```
+
+Then open `http://localhost:5173/deploy.html`, connect MetaMask on Sepolia and press Deploy. Put the new address in `src/config.js`. This page is only for development and is not part of the live site.
 
 ## Run it on your computer
 

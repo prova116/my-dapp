@@ -7,20 +7,15 @@ import {
   loadPublicRecords,
   loadWalletRecords,
   readableError,
-  retryRecord,
-  sendAndRecord,
+  sendPayment,
 } from "../utils/ledger";
 import { DEMO_ACCOUNT, DEMO_BALANCE, demoSamples } from "../utils/demo";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const receiptLinks = ({ chainId, paymentHash, recordHash }) => {
+const receiptLinks = ({ chainId, hash }) => {
   const explorer = NETWORKS[chainId]?.explorer;
-  if (!explorer) return [];
-  return [
-    paymentHash && { label: "View the payment", url: `${explorer}/tx/${paymentHash}` },
-    recordHash && { label: "View the record", url: `${explorer}/tx/${recordHash}` },
-  ].filter(Boolean);
+  return explorer && hash ? [{ label: "View on Etherscan", url: `${explorer}/tx/${hash}` }] : [];
 };
 
 export const TransactionsProvider = ({ children }) => {
@@ -32,7 +27,6 @@ export const TransactionsProvider = ({ children }) => {
   const [demoRecords, setDemoRecords] = useState(demoSamples);
   const [demoBalance, setDemoBalance] = useState(DEMO_BALANCE);
   const [balance, setBalance] = useState(null);
-  const [pending, setPending] = useState(null); // a payment whose record still has to be saved
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -121,15 +115,15 @@ export const TransactionsProvider = ({ children }) => {
     setStatus(null);
   };
 
-  // Returns true when everything was sent and saved.
+  // Returns true when the form can be cleared.
   const send = async (form) => {
     setBusy(true);
     const onStep = (text) => setStatus({ type: "info", text });
     try {
       if (demo) {
-        onStep("Demo, step 1 of 2: sending pretend ETH.");
+        onStep("Demo: confirming the payment.");
         await pause(1100);
-        onStep("Demo, step 2 of 2: saving the record.");
+        onStep("Demo: sending pretend ETH and saving the record.");
         await pause(1100);
         setDemoRecords((list) => [
           {
@@ -145,7 +139,7 @@ export const TransactionsProvider = ({ children }) => {
         setDemoBalance((old) => formatEther(parseEther(old) - parseEther(form.amount.trim())));
         setStatus({ type: "success", text: "Demo finished. Nothing was sent to a blockchain." });
       } else {
-        const receipt = await sendAndRecord(ethereum, form, onStep);
+        const receipt = await sendPayment(ethereum, form, onStep);
         setStatus({
           type: "success",
           text: "Sent, and the record is saved in the smart contract.",
@@ -157,31 +151,8 @@ export const TransactionsProvider = ({ children }) => {
     } catch (error) {
       console.warn("Transaction not finished:", error);
       setStatus({ type: "error", text: readableError(error), links: receiptLinks(error) });
-      if (error.canRetry) {
-        setPending({ form, paymentHash: error.paymentHash, chainId: error.chainId, from: error.from });
-      }
-      if (error.paymentHash) refreshBalance();
-      return Boolean(error.paymentHash); // the money left, so clear the form
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const retry = async () => {
-    setBusy(true);
-    try {
-      const recordHash = await retryRecord(ethereum, pending, (text) => setStatus({ type: "info", text }));
-      setStatus({
-        type: "success",
-        text: "The record is saved in the smart contract.",
-        links: receiptLinks({ ...pending, recordHash }),
-      });
-      setPending(null);
-      await Promise.all([refresh(), refreshBalance()]);
-    } catch (error) {
-      console.warn("Record not saved:", error);
-      setStatus({ type: "error", text: readableError(error), links: receiptLinks({ ...pending, ...error }) });
-      if (error.recordHash) setPending(null);
+      if (error.hash) refreshBalance();
+      return Boolean(error.hash); // it was submitted, so clear the form to avoid paying twice
     } finally {
       setBusy(false);
     }
@@ -191,7 +162,6 @@ export const TransactionsProvider = ({ children }) => {
     account: demo ? DEMO_ACCOUNT : account,
     balance: demo ? demoBalance : balance,
     network: NETWORKS[activeChain],
-    pending: demo ? null : pending,
     records: demo ? demoRecords : records,
     loading: !demo && loading,
     loadError: !demo && loadError,
@@ -204,7 +174,6 @@ export const TransactionsProvider = ({ children }) => {
     toggleDemo,
     refresh,
     send,
-    retry,
   };
 
   return <TransactionContext.Provider value={value}>{children}</TransactionContext.Provider>;

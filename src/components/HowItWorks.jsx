@@ -7,13 +7,13 @@ const cards = [
     icon: <FaWallet fontSize={19} aria-hidden="true" />,
     color: "bg-[#2952e3]",
     title: "Your wallet signs",
-    text: "MetaMask asks you to confirm each step. The app never sees your private key.",
+    text: "MetaMask asks you to confirm once. The app never sees your private key.",
   },
   {
     icon: <HiOutlineDocumentText fontSize={19} aria-hidden="true" />,
     color: "bg-[#7a3be0]",
-    title: "The contract remembers",
-    text: "The address, amount, message and time are saved in a smart contract that anyone can read.",
+    title: "The contract sends and saves",
+    text: "One transaction passes on the ETH and saves the record. If one part fails, both are undone.",
   },
   {
     icon: <BsShieldCheck fontSize={19} aria-hidden="true" />,

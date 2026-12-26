@@ -1,5 +1,5 @@
 import { BrowserProvider, Contract, JsonRpcProvider, formatEther, isAddress, parseEther } from "ethers";
-import artifact from "./Transactions.json";
+import artifact from "./PaymentLedger.json";
 import { NETWORKS, SEPOLIA_ID } from "../config";
 
 export const validate = ({ addressTo, amount, keyword, message }, balance = null) => {
@@ -57,67 +57,48 @@ const openContract = async (ethereum) => {
     throw new Error("The smart contract was not found on this network. Nothing was sent.");
   }
   const signer = await provider.getSigner();
-  return { chainId, signer, contract: new Contract(network.contract, artifact.abi, signer) };
+  return { chainId, contract: new Contract(network.contract, artifact.abi, signer) };
 };
 
-const recordArgs = (form) => [
-  form.addressTo.trim(),
-  parseEther(form.amount.trim()),
-  form.message.trim(),
-  form.keyword.trim(),
-];
-
-// An error that keeps the transaction hash and says whether saving can be tried again.
 const failure = (message, details, cause) => Object.assign(new Error(message, { cause }), { explained: true, ...details });
 
-const writeRecord = async ({ contract, chainId }, form, onStep) => {
-  let record;
-  try {
-    onStep("Step 2 of 2: confirm saving the record in your wallet.");
-    record = await contract.addToBlockchain(...recordArgs(form), { chainId });
-    onStep("Step 2 of 2: saving the record in the smart contract.");
-    await record.wait();
-    return record.hash;
-  } catch (cause) {
-    // A record that was submitted may still arrive, so trying again could save it twice.
-    if (record && cause?.code !== "CALL_EXCEPTION") {
-      throw failure("The ETH was sent, but the record is not confirmed yet. Check it before trying again.", { recordHash: record.hash }, cause);
-    }
-    throw failure("The ETH was sent, but the record was not saved. You can try saving it again.", { canRetry: true }, cause);
-  }
+const REFUSALS = {
+  NoAmount: "Enter an amount above 0. Nothing was sent.",
+  BadReceiver: "This address cannot be used as the receiver. Nothing was sent.",
+  TextTooLong: "The message or keyword is too long. Nothing was sent.",
+  PaymentFailed: "The receiver cannot accept ETH. Nothing was sent.",
 };
 
-export const sendAndRecord = async (ethereum, form, onStep) => {
-  const session = await openContract(ethereum);
-  const [to, value] = recordArgs(form);
+// One transaction sends the ETH and saves the record. If one part fails, both are undone.
+export const sendPayment = async (ethereum, form, onStep) => {
+  const { chainId, contract } = await openContract(ethereum);
+  const args = [form.addressTo.trim(), form.message.trim(), form.keyword.trim()];
+  const value = parseEther(form.amount.trim());
 
-  // Make sure the record can be saved before any ETH leaves the wallet.
-  await session.contract.addToBlockchain.staticCall(...recordArgs(form));
-
-  onStep("Step 1 of 2: confirm the payment in your wallet.");
-  const payment = await session.signer.sendTransaction({ to, value, chainId: session.chainId });
-  const paid = { paymentHash: payment.hash, chainId: session.chainId, from: session.signer.address };
+  // Try it without sending first, to catch problems before the wallet opens.
   try {
-    onStep("Step 1 of 2: waiting for the payment to be confirmed.");
+    await contract.sendAndRecord.staticCall(...args, { value });
+  } catch (cause) {
+    const reason = REFUSALS[cause?.revert?.name];
+    throw reason ? failure(reason, {}, cause) : cause;
+  }
+
+  onStep("Confirm the payment in your wallet.");
+  const payment = await contract.sendAndRecord(...args, { value, chainId });
+  const receipt = { chainId, hash: payment.hash };
+  try {
+    onStep("Waiting for the network to confirm.");
     await payment.wait();
   } catch (cause) {
-    throw failure("The payment was submitted but is not confirmed. Check it before sending again.", paid, cause);
+    throw failure(
+      cause?.code === "CALL_EXCEPTION"
+        ? "The payment failed, so no ETH was sent and no record was saved."
+        : "The payment was submitted but is not confirmed. Check it before sending again.",
+      receipt,
+      cause
+    );
   }
-
-  try {
-    return { ...paid, recordHash: await writeRecord(session, form, onStep) };
-  } catch (error) {
-    throw Object.assign(error, paid);
-  }
-};
-
-// Saves the record of a payment that already went through.
-export const retryRecord = async (ethereum, pending, onStep) => {
-  const session = await openContract(ethereum);
-  if (session.chainId !== pending.chainId || session.signer.address !== pending.from) {
-    throw failure("Use the same account and network that sent the payment.", { canRetry: true });
-  }
-  return writeRecord(session, pending.form, onStep);
+  return receipt;
 };
 
 export const loadBalance = async (ethereum, account) =>

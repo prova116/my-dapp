@@ -24,8 +24,8 @@ const STATUS_STYLE = {
 
 const Welcome = () => {
   const {
-    account, balance, network, demo, wrongNetwork, busy, status, pending,
-    connect, switchNetwork, toggleDemo, send, retry,
+    account, balance, network, demo, wrongNetwork, busy, status,
+    connect, switchNetwork, toggleDemo, send,
   } = useTransactions();
   const [form, setForm] = useState(() => readRequest(window.location.hash) || EMPTY);
   const [requested, setRequested] = useState(() => Boolean(readRequest(window.location.hash)));
@@ -165,11 +165,6 @@ const Welcome = () => {
                 </p>
               )}
             </div>
-            {pending && (
-              <button type="button" onClick={retry} disabled={busy} className="btn-outline mt-3 w-full py-3">
-                Save the record again
-              </button>
-            )}
             {!demo && (
               <p className="mt-4 text-sm text-gray-400">
                 Need test ETH?{" "}

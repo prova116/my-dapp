@@ -1,152 +1,134 @@
-import React, { useContext } from "react";
+import { useState } from "react";
 import { SiEthereum } from "react-icons/si";
-import { BsInfoCircle } from "react-icons/bs";
-
-import { TransactionContext } from "../context/TransactionContext";
-import { Loader } from ".";
+import { useTransactions } from "../context/TransactionContext";
 import { shortenAddress } from "../utils/shortenAddress";
+import { validate } from "../utils/ledger";
 
-const commonStyles =
-  "min-h-[70px] sm:px-0 px-2 sm:min-w-[120px] flex justify-center items-center border-[0.5px] border-gray-400 bg-gray-800 text-sm font-light text-white";
+const EMPTY = { addressTo: "", amount: "", keyword: "", message: "" };
 
-const Input = ({ placeholder, name, type, value, handleChange }) => (
-  <input
-    placeholder={placeholder}
-    type={type}
-    step="0.0001"
-    value={value}
-    onChange={(e) => handleChange(e, name)}
-    className="my-2 w-full rounded-sm p-2 outline-none bg-transparent text-white border-none text-sm white-glassmorphism"
-  />
-);
+const FIELDS = [
+  { name: "addressTo", label: "Send to", placeholder: "0x...", maxLength: 42 },
+  { name: "amount", label: "Amount (ETH)", placeholder: "0.001", inputMode: "decimal", maxLength: 24 },
+  { name: "keyword", label: "Keyword for the picture", placeholder: "coffee", maxLength: 30 },
+  { name: "message", label: "Message", placeholder: "Thanks for the coffee!", maxLength: 120 },
+];
+
+const STATUS_STYLE = {
+  info: "border-blue-400/40 bg-blue-400/10 text-blue-100",
+  success: "border-emerald-400/40 bg-emerald-400/10 text-emerald-100",
+  error: "border-red-400/40 bg-red-400/10 text-red-100",
+};
 
 const Welcome = () => {
-  const {
-    connectWallet,
-    connectedAccount,
-    formData,
-    sendTransaction,
-    handleChange,
-    isLoading,
-  } = useContext(TransactionContext);
+  const { account, network, demo, wrongNetwork, busy, status, connect, switchNetwork, toggleDemo, send } =
+    useTransactions();
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const { addressTo, amount, keyword, message } = formData;
+  const change = ({ target }) => {
+    setForm((old) => ({ ...old, [target.name]: target.value }));
+    setErrors((old) => ({ ...old, [target.name]: undefined }));
+  };
 
-    if (!addressTo || !amount || !keyword || !message) {
-      console.warn("Missing form fields");
-      return;
-    }
-
-    try {
-      await sendTransaction();
-    } catch (error) {
-      console.error("Error in handleSubmit:", error);
-    }
+  const submit = async (event) => {
+    event.preventDefault();
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    if (await send(form)) setForm(EMPTY);
   };
 
   return (
-    <div className="flex w-full justify-center items-center pt-24">
-    <div className="flex mf:flex-row flex-col items-center justify-center md:p-2 py-12 px-4 w- text-center">
-      {/* Left section */}
-      <div className="flex flex-1 justify-center items-center flex-col mf:mr-0">
-        <h1 className="text-3xl sm:text-5xl text-white text-gradient py-1">
-        Send Crypto <br /> across the world
-      </h1>
-          <p
-            style={{ color: "white" }}
-            className="text-left mt-5 font-light md:w-9/12 w-11/12 text-base"
-          >
-            Explore the crypto world. Buy and sell cryptocurrencies easily on Krypto.
+    <section id="send" className="gradient-bg-welcome scroll-mt-16">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 lg:grid-cols-2 lg:py-20">
+        <div>
+          <p className="mb-4 inline-block rounded-full border border-white/20 px-3 py-1 text-sm text-gray-300">
+            Test network only, no real money
           </p>
-          {!connectedAccount && (
-            <button
-              type="button"
-              onClick={connectWallet}
-              className="flex flex-row justify-center items-center my-5 bg-[#2952e3] p-3 rounded-full cursor-pointer hover:bg-[#2546bd]"
-            >
-              <p className="text-white text-base font-semibold">Connect Wallet</p>
+          <h1 className="text-4xl leading-tight font-semibold sm:text-5xl">
+            Send test ETH and save the record on the blockchain
+          </h1>
+          <p className="mt-5 max-w-lg text-gray-300">
+            Connect a wallet, send test ETH with a short message, and a smart contract keeps the
+            record for everyone to see.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {!account && (
+              <button type="button" onClick={connect} className="btn-primary px-6 py-3">
+                Connect wallet
+              </button>
+            )}
+            <button type="button" onClick={toggleDemo} disabled={busy} className="btn-outline px-6 py-3">
+              {demo ? "Leave the demo" : "Try the demo"}
             </button>
-          )}
-
-          {/* Features Grid */}
-          <div className="grid sm:grid-cols-3 grid-cols-2 w-full mt-10 gap-2">
-            <div className={`rounded-tl-2xl ${commonStyles}`}>Reliability</div>
-            <div className={commonStyles}>Security</div>
-            <div className={`sm:rounded-tr-2xl ${commonStyles}`}>Ethereum</div>
-            <div className={`sm:rounded-bl-2xl ${commonStyles}`}>Web 3.0</div>
-            <div className={commonStyles}>Low Fees</div>
-            <div className={`rounded-br-2xl ${commonStyles}`}>Blockchain</div>
           </div>
+          <p className="mt-4 text-sm text-gray-400">
+            {demo
+              ? "Demo is on. Everything stays in this browser tab."
+              : "No wallet? The demo shows every step without a blockchain."}
+          </p>
         </div>
 
-        {/* Right section */}
-        <div className="flex flex-col flex-1 items-center justify-start w-full mf:mt-0 mt-10">
-          {/* Ethereum Card */}
-          <div className="p-3 flex justify-end items-start flex-col rounded-xl h-40 sm:w-72 w-full my-5 eth-card white-glassmorphism">
-            <div className="flex justify-between flex-col w-full h-full">
-              <div className="flex justify-between items-start">
-                <div className="w-10 h-10 rounded-full border-2 border-white flex justify-center items-center">
-                  <SiEthereum fontSize={21} color="#fff" />
-                </div>
-                <BsInfoCircle fontSize={17} color="#fff" />
-              </div>
-              <div>
-                <p className="text-white font-light text-sm">
-                  {connectedAccount ? shortenAddress(connectedAccount) : "Connect Wallet"}
-                </p>
-                <p className="text-white font-semibold text-lg mt-1">Ethereum</p>
-              </div>
+        <div className="mx-auto w-full max-w-md">
+          <div className="eth-card mb-5 flex h-40 flex-col justify-between rounded-2xl p-5 text-[#14121f]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#14121f]">
+              <SiEthereum fontSize={20} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-medium">{account ? shortenAddress(account) : "No wallet connected"}</p>
+              <p className="text-lg font-semibold">
+                {demo ? "Demo" : wrongNetwork ? "Unsupported network" : network.name}
+              </p>
             </div>
           </div>
 
-          {/* Transaction Form */}
-          <div className="p-5 sm:w-96 w-full flex flex-col justify-start items-center blue-glassmorphism">
-            <Input
-              placeholder="Address To"
-              name="addressTo"
-              type="text"
-              value={formData.addressTo}
-              handleChange={handleChange}
-            />
-            <Input
-              placeholder="Amount (ETH)"
-              name="amount"
-              type="number"
-              value={formData.amount}
-              handleChange={handleChange}
-            />
-            <Input
-              placeholder="Keyword (Gif)"
-              name="keyword"
-              type="text"
-              value={formData.keyword}
-              handleChange={handleChange}
-            />
-            <Input
-              placeholder="Enter Message"
-              name="message"
-              type="text"
-              value={formData.message}
-              handleChange={handleChange}
-            />
-            <div className="h-[1px] w-full bg-gray-400 my-2" />
-            {isLoading ? (
-              <Loader />
+          <form onSubmit={submit} noValidate className="panel p-5">
+            {FIELDS.map(({ name, label, ...rest }) => (
+              <div key={name} className="mb-3">
+                <label htmlFor={name} className="mb-1 block text-sm text-gray-300">{label}</label>
+                <input
+                  id={name}
+                  name={name}
+                  value={form[name]}
+                  onChange={change}
+                  disabled={busy}
+                  autoComplete="off"
+                  aria-invalid={Boolean(errors[name])}
+                  aria-describedby={errors[name] ? `${name}-error` : undefined}
+                  className="field"
+                  {...rest}
+                />
+                {errors[name] && (
+                  <p id={`${name}-error`} className="mt-1 text-sm text-red-300">{errors[name]}</p>
+                )}
+              </div>
+            ))}
+
+            {!account ? (
+              <button type="button" onClick={connect} className="btn-primary mt-2 w-full py-3">
+                Connect wallet to send
+              </button>
+            ) : wrongNetwork ? (
+              <button type="button" onClick={switchNetwork} className="btn-primary mt-2 w-full py-3">
+                Switch to Sepolia
+              </button>
             ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                className="text-white w-full mt-2 border-[1px] p-2 border-[#3d4f7c] hover:bg-[#3d4f7c] rounded-full cursor-pointer"
-              >
-                Send now
+              <button type="submit" disabled={busy} className="btn-primary mt-2 w-full py-3">
+                {busy ? "Working..." : demo ? "Send in demo" : "Send now"}
               </button>
             )}
-          </div>
+
+            <div aria-live="polite">
+              {status && (
+                <p className={`mt-4 rounded-lg border px-3 py-2 text-sm ${STATUS_STYLE[status.type]}`}>
+                  {status.text}
+                </p>
+              )}
+            </div>
+          </form>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -1,37 +1,43 @@
-import React from "react";
-import { HiMenuAlt4 } from "react-icons/hi";
-import { AiOutlineClose } from "react-icons/ai";
+import { SiEthereum } from "react-icons/si";
+import { useTransactions } from "../context/TransactionContext";
+import { shortenAddress } from "../utils/shortenAddress";
 
-import logo from "../../images/logo_1.png";
-
-const NavBarItem = ({ title, classprops }) => (
-  <li className={`mx-4 cursor-pointer ${classprops}`}>{title}</li>
-);
+const links = [
+  ["Send", "#send"],
+  ["How it works", "#how"],
+  ["Transactions", "#transactions"],
+];
 
 const Navbar = () => {
-  //const [toggleMenu, setToggleMenu] = React.useState(false);
+  const { account, demo, connect } = useTransactions();
 
   return (
-    <nav className="w-full flex md:justify-center justify-between items-center p-4">
-      <div className="md:flex-[0.5] flex-initial justify-center items-center">
-        <img src={logo} alt="logo" className="w-32 cursor-pointer" />
-      </div>
-      <ul className="w-[80vw] h-20 bg-gray-900 z-50 flex flex-row items-right justify-around list-none p-6">
-        {["Market", "Exchange", "Tutorials", "Wallets"].map((item, index) => (
-          <NavBarItem key={item + index} title={item} />
-        ))}
-        <li className="bg-[#2952e3] py-2 px-7 mx-4 rounded-full cursor-pointer hover:bg-[#2546bd]">
-          
-        </li>
-      </ul>
-      <div className="flex relative">
-        
-        
-        
-          
-        
-      </div>
-    </nav>
+    <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0f0e13]/85 backdrop-blur">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
+        <a href="#send" className="flex items-center gap-2 text-lg font-semibold">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2952e3]">
+            <SiEthereum aria-hidden="true" />
+          </span>
+          My DApp
+        </a>
+        <ul className="hidden gap-8 text-sm text-gray-300 md:flex">
+          {links.map(([title, href]) => (
+            <li key={href}>
+              <a href={href} className="hover:text-white">{title}</a>
+            </li>
+          ))}
+        </ul>
+        {account ? (
+          <span className="rounded-full border border-white/20 px-4 py-2 text-sm">
+            {demo ? "Demo account" : shortenAddress(account)}
+          </span>
+        ) : (
+          <button type="button" onClick={connect} className="btn-primary px-4 py-2 text-sm">
+            Connect wallet
+          </button>
+        )}
+      </nav>
+    </header>
   );
 };
 

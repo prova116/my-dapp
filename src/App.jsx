@@ -1,19 +1,15 @@
-import { Navbar, Welcome, Footer, Services, Transactions } from "./components";
-import { TransactionsProvider } from "./context/TransactionContext"; // import the context provider
-import './App.css';
+import { Footer, HowItWorks, Navbar, Transactions, Welcome } from "./components";
 
 const App = () => (
-  <TransactionsProvider> {/* Wrap the whole app */}
-    <div className="min-h-screen">
-      <div className="gradient-bg-welcome">
-        <Navbar />
-        <Welcome />
-      </div>
-      <Services />
+  <div className="min-h-screen">
+    <Navbar />
+    <main>
+      <Welcome />
+      <HowItWorks />
       <Transactions />
-      <Footer />
-    </div>
-  </TransactionsProvider>
+    </main>
+    <Footer />
+  </div>
 );
 
 export default App;
